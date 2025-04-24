@@ -9,9 +9,12 @@ import SwiftUI
 
 @main
 struct BubblePop_GameApp: App {
+    @StateObject private var scoreViewModel = ScoreViewModel()
+    
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environmentObject(scoreViewModel)
         }
     }
 }
