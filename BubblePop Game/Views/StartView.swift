@@ -8,16 +8,20 @@
 import SwiftUI
 
 struct StartView: View {
-    @AppStorage("playerName") var playerName: String = ""
+    @AppStorage("playerName") var playerName: String = "" // using appstorage to remember player name
     @State private var maxBubbles: Int = 15
     @State private var countdownTime: Int = 60
     @State private var showingSettings = false
-    @State private var path = NavigationPath()
+    @EnvironmentObject var router: RouterManager
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $router.path) {
             VStack(spacing: 20) {
-                Text("🎈 Welcome to BubblePop 🎈")
+                Text("Welcome to")
+                    .font(.largeTitle)
+                    .bold()
+                
+                Text("🎈BubblePop🎈")
                     .font(.largeTitle)
                     .bold()
 
@@ -25,9 +29,9 @@ struct StartView: View {
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                     .padding(.horizontal, 40)
 
-                NavigationLink(
-                    destination: GameView(countdown: countdownTime, maxBubbles: maxBubbles, path: $path)
-                ) {
+                Button {
+                    router.navigate(to: .game(countdown: countdownTime, maxBubbles: maxBubbles))
+                } label: {
                     Label("Play", systemImage: "play.fill")
                         .font(.headline)
                         .padding()
@@ -37,7 +41,7 @@ struct StartView: View {
                         .cornerRadius(10)
                         .padding(.horizontal, 40)
                 }
-                .disabled(playerName.isEmpty)
+                .disabled(playerName.isEmpty) // when the name is empty, players cannot click or tap the button
 
                 Button(action: {
                     showingSettings.toggle()
@@ -53,16 +57,16 @@ struct StartView: View {
                 }
                 .padding(.top, 10)
 
-                TopScoresView(showNumber: 5)
+                TopScoresView(showNumber: 5) // Showing the top 5 players
                 Spacer()
             }
             .padding()
-            .sheet(isPresented: $showingSettings) {
+            .sheet(isPresented: $showingSettings) { // the settings section
                 VStack(spacing: 20) {
                     Text("Game Settings")
                         .font(.headline)
 
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading) { // setting for max bubbles
                         Text("Max Bubbles: \(maxBubbles)")
                         Slider(value: Binding(
                             get: { Double(maxBubbles) },
@@ -70,7 +74,7 @@ struct StartView: View {
                         ), in: 1...20, step: 1)
                     }
                     
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading) { // setting for countdown time
                         Text("Countdown: \(countdownTime)s")
                         Slider(value: Binding(
                             get: { Double(countdownTime) },
@@ -78,12 +82,20 @@ struct StartView: View {
                         ), in: 10...120, step: 1)
                     }
 
-                    Button("Done") {
+                    Button("Done") { // closing the settings section
                         showingSettings = false
                     }
                     .padding(.top)
                 }
                 .padding()
+            }
+            .navigationDestination(for: AppRoute.self) { route in // router
+                switch route {
+                case .game(let countdown, let maxBubbles):
+                    GameView(countdown: countdown, maxBubbles: maxBubbles)
+                case .result(let finalScore):
+                    ResultView(finalScore: finalScore)
+                }
             }
         }
     }
@@ -92,4 +104,5 @@ struct StartView: View {
 #Preview {
     StartView()
         .environmentObject(ScoreViewModel())
+        .environmentObject(RouterManager())
 }

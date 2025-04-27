@@ -1,3 +1,4 @@
+
 //
 //  GameView.swift
 //  BubblePop Game
@@ -11,81 +12,75 @@ import Combine
 struct Bubble: Identifiable {
     let id = UUID()
     let color: Color
-    let position: CGPoint
-    let points: Int
-    let createdTime: Date
-    let disappearTime: Int
-    var opacity: Double = 1.0
+    let position: CGPoint // bubble's position on the assigned area.
+    let points: Int // the points players can get after pop it.
+    let createdTime: Date // The time that this bubble was made.
+    let disappearTime: Int // How many seconds the bubble needs to disappear
+    var opacity: Double = 1.0 // The bubble slowly disappears
 
     func pop() -> Int {
         return points
     }
 }
 
-struct GameView: View {
-    let countdown: Int
-    let maxBubbles: Int
-    @Binding var path: NavigationPath
-    @AppStorage("playerName") var playerName: String = "Default Name"
-    @EnvironmentObject var scoreViewModel: ScoreViewModel
-    @State private var timeRemaining: Double
-    @State private var TimeRemainingINT: Int = 0
-    @State private var timerCancellable: AnyCancellable?
-    @State private var bubbles: [Bubble] = []
-    @State private var score: Double = 0
-    @State private var preCountdown: Int = 3
-    @State private var preTimer: AnyCancellable?
-    @State private var bubbleAreaSize: CGSize = .zero
-    @State private var previousTapColour: Color? = nil
-    @State private var navigateToResult: Bool = false
+// for showing after players pop the bubble.
+struct ScoreDisplay: Identifiable {
+    let id = UUID()
+    let text: String
+    let position: CGPoint
+}
 
-    init(countdown: Int, maxBubbles: Int, path: Binding<NavigationPath>) {
+struct GameView: View {
+    let countdown: Int // get from ResultView's settings
+    let maxBubbles: Int // get from ResultView's settings
+    @AppStorage("playerName") var playerName: String = "Default Name" // Get the player name for recording their scores.
+    @EnvironmentObject var scoreViewModel: ScoreViewModel // The viewModel for recording and fetching scores
+    @EnvironmentObject var router: RouterManager // for directing to the result view
+    @State private var timeRemaining: Double // The remaining time
+    @State private var TimeRemainingINT: Int = 0
+    @State private var timerCancellable: AnyCancellable? // for canceling the timer
+    @State private var bubbles: [Bubble] = [] // All the bubbles showing on screen
+    @State private var score: Double = 0 // the score that players get so far
+    @State private var preCountdown: Int = 3 // pre countdown
+    @State private var preTimer: AnyCancellable? // for canceling the pre countdown timer
+    @State private var bubbleAreaSize: CGSize = .zero // The size of the area that bubbles can show on
+    @State private var previousTapColour: Color? = nil // to record if players get combo points
+    @State private var scoreDisplays: [ScoreDisplay] = [] // for showing the points players get after pop the bubbles
+
+    init(countdown: Int, maxBubbles: Int) { // to initialise the remaining time
         self.countdown = countdown
         self.maxBubbles = maxBubbles
-        self._path = path
         _timeRemaining = State(initialValue: Double(countdown))
     }
 
     var body: some View {
         VStack {
-            Spacer(minLength: 60)
+            Spacer(minLength: 120)
             
-            headerView
-
-            ZStack {
-                GeometryReader { geo in
-                    VStack {
-                        Rectangle()
-                            .fill(Color.gray.opacity(0.1))
-                            .frame(height: 500)
-                            .cornerRadius(12)
-                            .background(
-                                GeometryReader { innerGeo in
-                                    Color.clear.onAppear {
-                                        bubbleAreaSize = innerGeo.size
-                                    }
-                                }
-                            )
-                            .overlay(bubbleLayer)
-                            .padding()
+            headerView // The timer and the points
+            
+            Rectangle() // The area that bubbles show up and down
+                .fill(Color.gray.opacity(0.1)) // background colour
+                .frame(height: 500)
+                .cornerRadius(12)
+                .background(
+                    GeometryReader { innerGeo in
+                        Color.clear.onAppear {
+                            bubbleAreaSize = innerGeo.size // to get the size of this area
+                        }
                     }
-                }
-            }
+                )
+                .overlay(bubbleLayer) // the view of showing bubbles
+                .padding()
 
-            NavigationLink(destination: ResultView(path: $path, finalScore: score, onRestart: {
-                // Restart action
-            }), isActive: $navigateToResult) {
-                EmptyView()
-            }
             Spacer()
         }
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { // Do the pre countdown 0.2 seconds after the view is loaded
                 startPreCountdown()
             }
         }
-        .onChange(of: TimeRemainingINT) {
+        .onChange(of: TimeRemainingINT) { // everytime the int-remaining time changes, the invisible bubbles would be removed and generate new bubbles
             var newBubbles: [Bubble] = []
             for bubble in bubbles{
                 if bubble.opacity != 0 {
@@ -95,7 +90,7 @@ struct GameView: View {
             bubbles = newBubbles
             generateBubbles()
         }
-        .onDisappear {
+        .onDisappear { // when leaving this view, update the score and cancel the timer.
             updatePlayerScore()
             timerCancellable?.cancel()
             preTimer?.cancel()
@@ -106,11 +101,11 @@ struct GameView: View {
     
     private var headerView: some View {
         VStack {
-            if preCountdown > 0 {
+            if preCountdown > 0 { // pre countdown
                 Text("Game starts in: \(preCountdown)")
                     .font(.largeTitle)
                     .padding()
-            } else {
+            } else { // real countdown
                 Text("Time Remaining: \(Int(timeRemaining))")
                     .font(.largeTitle)
                     .bold()
@@ -121,37 +116,57 @@ struct GameView: View {
     }
 
     private var bubbleLayer: some View {
-        ZStack {
-            ForEach(bubbles) { bubble in
+        ZStack { // for two layers, bubbles and the points players get after poping
+            ForEach(bubbles) { bubble in // to display all the bubbles
                 ZStack {
-                    Circle()
+                    Circle() // make the bubble circle
                         .fill(bubble.color)
                         .frame(width: 60, height: 60)
 
-                    Circle()
+                    Circle() // make the reflection on bubble's surface
                         .fill(Color.white.opacity(0.3))
                         .frame(width: 20, height: 20)
                         .offset(x: -15, y: -15)
                         .blur(radius: 1)
                 }
-                .opacity(bubble.opacity)
-                .position(bubble.position)
+                .opacity(bubble.opacity) // for slowing vanish the bubbles
+                .position(bubble.position) // set the position
                 .onTapGesture {
                     if let index = bubbles.firstIndex(where: { $0.id == bubble.id }) {
                         var gained = Double(bubbles[index].pop())
-                        if previousTapColour == bubble.color {
+                        if previousTapColour == bubble.color { // if pop the sam colour bubbles, get extra points
                             gained *= 1.5
                         }
-                        score += gained
+                        score += gained // add the points to total points
                         previousTapColour = bubble.color
+
+                        // Show score display
+                        let display = ScoreDisplay(text: "+\(String(format: "%.1f", gained))", position: bubble.position)
+                        scoreDisplays.append(display) // create one scoredisplay to show the points players get after poping
+
+                        // Animate removal after 1 second
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                            withAnimation {
+                                scoreDisplays.removeAll { $0.id == display.id }
+                            }
+                        }
+
                         bubbles.remove(at: index)
                     }
                 }
             }
+            // Score displays overlay
+            ForEach(scoreDisplays) { display in
+                Text(display.text)
+                    .font(.headline)
+                    .foregroundColor(.yellow)
+                    .position(display.position)
+                    .transition(.opacity)
+            }
         }
     }
 
-    private func updatePlayerScore() {
+    private func updatePlayerScore() { // update the score of this player
         scoreViewModel.addScore(name: playerName, score: score)
     }
 
@@ -166,39 +181,38 @@ struct GameView: View {
         let maxY = height - bubbleRadius
         var newBubbles: [Bubble] = []
 
-        for _ in remainingBubbles..<maxBubbles {
+        for _ in remainingBubbles..<maxBubbles { // the bubbles need to be added up to max number
             var attempts = 0
-            var valid = false
-            var newBubble: Bubble!
 
-            while attempts < 20 && !valid {
-                let position = CGPoint(
+            while attempts < 20 { // try 20 times for making each bubble on the valid position
+                let position = CGPoint( // get a random position within the area
                     x: CGFloat.random(in: minX...maxX),
                     y: CGFloat.random(in: minY...maxY)
                 )
+                
+                // bubbles cannot overlap all other bubbles
                 if newBubbles.allSatisfy({ distance($0.position, position) > bubbleRadius * 2 }) && bubbles.allSatisfy({ distance($0.position, position) > bubbleRadius * 2 }) {
-                    let (color, points) = randomBubbleColorAndPoints()
-                    newBubble = Bubble(
-                        color: color,
-                        position: position,
-                        points: points,
-                        createdTime: Date(),
-                        disappearTime: Int.random(in: 1...3),
-                        opacity: 1.0
+                    let (color, points) = BubbleColorManager.randomColorAndPoints() // get the colour by different probabilities
+                    newBubbles.append(
+                        Bubble(
+                            color: color,
+                            position: position,
+                            points: points,
+                            createdTime: Date(),
+                            disappearTime: Int.random(in: 1...3),
+                            opacity: 1.0
+                        )
                     )
-                    valid = true
+                    break
                 }
                 attempts += 1
             }
-
-            if valid {
-                newBubbles.append(newBubble)
-            }
         }
 
-        bubbles += newBubbles
+        bubbles += newBubbles // add new made bubbles to all bubbles array
     }
 
+    // to get the distance between two points(bubbles)
     private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
         return sqrt(pow(a.x - b.x, 2) + pow(a.y - b.y, 2))
     }
@@ -222,21 +236,23 @@ struct GameView: View {
         }
     }
 
-    private func startTimer() {
+    private func startTimer() { // start to count down
         timerCancellable = Timer
-            .publish(every: 0.1, on: .main, in: .common)
+            .publish(every: 0.1, on: .main, in: .common) // make it change every 0.1 seconds for making the vanishing more smooth
             .autoconnect()
             .sink { _ in
                 if timeRemaining > 0 {
                     timeRemaining = max(timeRemaining - 0.1, 0)
-                    TimeRemainingINT = Int(timeRemaining)
+                    TimeRemainingINT = Int(timeRemaining) // get the remainint time (int version)
                     for i in bubbles.indices {
+                        // get the opacity
                         bubbles[i].opacity = computeOpacity(for: bubbles[i])
                     }
                 } else {
+                    // time's up, update the score and direct to resultView
                     updatePlayerScore()
                     timerCancellable?.cancel()
-                    navigateToResult = true
+                    router.navigate(to: .result(finalScore: score))
                 }
             }
     }
@@ -253,25 +269,10 @@ struct GameView: View {
             return 0.0
         }
     }
-
-    private func randomBubbleColorAndPoints() -> (Color, Int) {
-        let roll = Double.random(in: 0..<1)
-        switch roll {
-        case 0..<0.40:
-            return (.red, 1)
-        case 0.40..<0.70:
-            return (Color(red: 1.0, green: 0.6, blue: 0.8), 2)
-        case 0.70..<0.85:
-            return (.green, 5)
-        case 0.85..<0.95:
-            return (.blue, 8)
-        default:
-            return (.black, 10)
-        }
-    }
 }
 
 #Preview {
-    GameView(countdown: 60, maxBubbles: 10, path: .constant(NavigationPath()))
+    GameView(countdown: 60, maxBubbles: 10)
         .environmentObject(ScoreViewModel())
+        .environmentObject(RouterManager())
 }
