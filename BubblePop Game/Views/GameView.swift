@@ -91,7 +91,7 @@ struct GameView: View {
             generateBubbles()
         }
         .onDisappear { // when leaving this view, update the score and cancel the timer.
-            updatePlayerScore()
+//            updatePlayerScore() // cancel the updateScore here
             timerCancellable?.cancel()
             preTimer?.cancel()
         }

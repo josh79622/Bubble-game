@@ -6,7 +6,12 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		5657BD212EEC38A20092B54E /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = 5657BD202EEC38960092B54E /* .gitignore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
+		5657BD202EEC38960092B54E /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
 		56D3D0F62DADDD830044C080 /* BubblePop Game.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "BubblePop Game.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -32,6 +37,7 @@
 		56D3D0ED2DADDD830044C080 = {
 			isa = PBXGroup;
 			children = (
+				5657BD202EEC38960092B54E /* .gitignore */,
 				56D3D0F82DADDD830044C080 /* BubblePop Game */,
 				56D3D0F72DADDD830044C080 /* Products */,
 			);
@@ -109,6 +115,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5657BD212EEC38A20092B54E /* .gitignore in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
